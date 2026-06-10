@@ -1,0 +1,453 @@
+/* ============================================================
+   Column Toggle + Export — Styles
+
+   Color/font palette via CSS custom properties. Applied at every
+   plugin root because the dropdown lives on document.body (no
+   common ancestor with the toolbar buttons) and we avoid touching
+   :root to keep the variables namespaced.
+
+   NOTE: shorthand `border: 1px solid var(--x)` is broken in Sisense's
+   CSS parser — always use longhand border-width/style/color.
+   NOTE: :has() is broken in Sisense's CSS parser — do not use.
+   ============================================================ */
+.col-toggle-attached,
+.col-toggle-btn,
+.col-export-btn,
+.col-export-loading,
+.col-export-error,
+.col-toggle-dropdown {
+    --ct-color-primary: #00A8E2;
+    --ct-color-primary-hover: #009BD1;
+    --ct-color-text: #3D3935;
+    --ct-color-text-muted: #968C83;
+    --ct-color-border: #E5E7EB;
+    --ct-color-border-soft: #E0EAF0;
+    --ct-color-bg-hover: #F5F8FA;
+    --ct-color-bg-footer: #FAFBFC;
+    --ct-color-danger: #C0392B;
+    --ct-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ============================================================
+   TOOLBAR VISIBILITY
+   Sisense collapses the widget toolbar to width:0 on un-hover
+   and clips it via the widget-header's overflow:hidden. We force
+   it open and kill the transition on widgets where our plugin
+   is attached. The .col-toggle-attached marker is added by JS
+   to the toolbar element and all hover-hidden ancestors.
+   ============================================================ */
+.col-toggle-attached {
+    opacity: 1 !important;
+    visibility: visible !important;
+    display: flex !important;
+    overflow: visible !important;
+    transform: none !important;
+    clip-path: none !important;
+    flex: 0 0 auto !important;
+}
+
+widget-toolbar.col-toggle-attached {
+    width: auto !important;
+    min-width: -webkit-max-content !important;
+    min-width: max-content !important;
+    overflow: visible !important;
+    transition: none !important;
+}
+
+/* Hide the kebab (3-dots) menu in view mode on widgets where our
+   plugin is active — users in view mode should only see the green
+   Excel icon, not the underlying menu. JS adds .col-toggle-no-kebab
+   to the widget container when in view mode. */
+.col-toggle-no-kebab .widget-toolbar-btn--menu {
+    display: none !important;
+}
+
+/* ============================================================
+   DISABLE COLUMN RESIZING
+   DataTables' resize engine reads sWidth from all columns at drag
+   start — including hidden columns with stale values — and sums
+   them to compute table width. This can produce table widths in
+   the tens of thousands of pixels that cannot be reconciled
+   without fully owning DataTables internals.
+
+   Since columns are already sized to content width, user resizing
+   provides no benefit. The resize cursor is removed so users
+   aren't misled into thinking dragging will accomplish anything.
+
+   .col-toggle-active sits on the widget container (added by JS in
+   initWidget) rather than .col-toggle-attached because the latter
+   is on the toolbar hierarchy, which is not an ancestor of
+   .dataTables_scrollHead th. The container IS, so this selector
+   reaches the th elements correctly.
+   ============================================================ */
+.col-toggle-active .dataTables_scrollHead th {
+    cursor: default !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+}
+
+/* ============================================================
+   DATATABLES BOX-SIZING FIX
+   Some Sisense themes inject inconsistent sizing rules that create
+   1-2px drift per column across wide tables. Forcing border-box
+   ensures our width calculations stay consistent across themes.
+   ============================================================ */
+.dataTables_scrollHeadInner,
+.dataTables_scrollHeadInner table,
+.dataTables_scrollBody table {
+    box-sizing: border-box;
+}
+
+/* ============================================================
+   TOOLBAR BUTTONS — hamburger + excel
+   ============================================================ */
+.col-toggle-btn,
+.col-export-btn {
+    margin-left: 4px;
+    padding: 3px 7px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    line-height: 1;
+    border-radius: 4px;
+}
+
+.col-toggle-btn:hover,
+.col-export-btn:hover {
+    background: rgba(0, 0, 0, 0.06) !important;
+}
+
+.col-export-btn:disabled,
+.col-export-btn.is-loading {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+/* ============================================================
+   EXPORT FEEDBACK — loading + inline error
+   Replaces the original alert() — both messages render next to
+   the export button so they don't block the whole tab.
+   ============================================================ */
+.col-export-loading,
+.col-export-error {
+    font-family: var(--ct-font);
+    font-size: 12px;
+    margin-left: 6px;
+    display: none;
+    vertical-align: middle;
+}
+
+.col-export-loading {
+    color: var(--ct-color-text-muted);
+}
+
+.col-export-error {
+    color: var(--ct-color-danger);
+    cursor: help;
+}
+
+/* ============================================================
+   DROPDOWN SHELL
+   JS sets only display (none/flex) and position (top/left/maxHeight)
+   inline because those are computed at runtime. Everything else lives
+   here. Do NOT add a display property to .col-toggle-dropdown — JS
+   controls open/close via inline display:none / display:flex.
+   ============================================================ */
+.col-toggle-dropdown {
+    animation: colDropdownFadeIn 0.15s ease;
+    flex-direction: column;
+    overflow: hidden;
+    width: 280px;
+    background: #ffffff;
+    border-radius: 8px;
+    font-family: var(--ct-font);
+    color: var(--ct-color-text);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+@keyframes colDropdownFadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   HEADER — title + subtitle + Hide All button
+   ============================================================ */
+.col-dropdown-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px 8px 12px;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    border-bottom-color: var(--ct-color-border);
+}
+
+.col-dropdown-title-block {
+    min-width: 0;
+    flex: 1;
+}
+
+.col-dropdown-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.col-dropdown-subtitle {
+    font-size: 11px;
+    color: var(--ct-color-text-muted);
+    margin-top: 1px;
+}
+
+.col-toggle-all-btn {
+    background: transparent;
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--ct-color-border-soft);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    color: #008391;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 120ms ease;
+}
+
+.col-toggle-all-btn:hover {
+    background: var(--ct-color-bg-hover);
+    border-color: var(--ct-color-text-muted);
+}
+
+/* ============================================================
+   SEARCH
+   ============================================================ */
+.col-search-input {
+    box-sizing: border-box;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--ct-color-border);
+    border-radius: 6px;
+    outline: none;
+    color: var(--ct-color-text);
+    margin: 8px 12px;
+    width: calc(100% - 24px);
+    background: var(--ct-color-bg-hover);
+    transition: background 120ms ease, border-color 120ms ease;
+}
+
+.col-search-input:hover {
+    background: #EEF3F7;
+}
+
+.col-search-input:focus {
+    border-color: var(--ct-color-primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(0, 168, 226, 0.15);
+}
+
+.col-search-input::placeholder {
+    color: var(--ct-color-text-muted);
+}
+
+/* ============================================================
+   ROW LIST
+   min-height:0 is critical — without it a flex child won't shrink
+   below its content height, pushing the footer off screen.
+   ============================================================ */
+.col-list {
+    padding: 4px 0;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+}
+
+.col-list::-webkit-scrollbar {
+    width: 10px;
+}
+
+.col-list::-webkit-scrollbar-thumb {
+    background: var(--ct-color-border-soft);
+    border-width: 3px;
+    border-style: solid;
+    border-color: #ffffff;
+    border-radius: 999px;
+}
+
+.col-list::-webkit-scrollbar-thumb:hover {
+    background: var(--ct-color-text-muted);
+}
+
+/* ============================================================
+   CHECKBOX ROW
+   Checked state toggled via JS adding/removing .is-checked on .col-checkbox-box.
+   The native <input type="checkbox"> is hidden — it exists only for
+   state tracking via the dataset.colIndex attribute.
+   ============================================================ */
+.col-checkbox-row {
+    display: flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+    gap: 10px;
+}
+
+.col-checkbox-row:hover {
+    background: var(--ct-color-bg-hover);
+}
+
+.col-checkbox-box {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    border-width: 1.5px;
+    border-style: solid;
+    border-color: var(--ct-color-text-muted);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 120ms ease, border-color 120ms ease;
+    background: #fff;
+    position: relative;
+}
+
+.col-checkbox-row:hover .col-checkbox-box {
+    border-color: var(--ct-color-text);
+}
+
+.col-checkbox-box.is-checked {
+    background: var(--ct-color-primary);
+    border-color: var(--ct-color-primary);
+}
+
+.col-checkbox-row:hover .col-checkbox-box.is-checked {
+    background: var(--ct-color-primary-hover);
+    border-color: var(--ct-color-primary-hover);
+}
+
+/* Checkmark glyph for the checked state — drawn in CSS rather than
+   injected as inline <svg> from JS (which was the original approach). */
+.col-checkbox-box.is-checked::after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 4px;
+    border-bottom-width: 1.5px;
+    border-left-width: 1.5px;
+    border-bottom-style: solid;
+    border-left-style: solid;
+    border-bottom-color: #ffffff;
+    border-left-color: #ffffff;
+    transform: rotate(-45deg) translate(1px, -1px);
+}
+
+/* ============================================================
+   ROW LABEL
+   ============================================================ */
+.col-checkbox-label {
+    font-size: 13px;
+    color: var(--ct-color-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+    user-select: none;
+}
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.col-no-results {
+    font-size: 12px;
+    color: var(--ct-color-text-muted);
+    padding: 12px;
+    display: none;
+    text-align: center;
+}
+
+/* ============================================================
+   FOOTER — Cancel + Apply
+   ============================================================ */
+.col-dropdown-footer {
+    padding: 8px 12px;
+    border-top-width: 1px;
+    border-top-style: solid;
+    border-top-color: var(--ct-color-border);
+    background: var(--ct-color-bg-footer);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.col-footer-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.col-btn {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.col-btn-secondary {
+    background: #ffffff;
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--ct-color-border-soft);
+    color: var(--ct-color-text);
+}
+
+.col-btn-secondary:hover {
+    background: var(--ct-color-bg-hover);
+    border-color: var(--ct-color-text-muted);
+}
+
+/* Apply button — disabled state is the default. Driven by the
+   `disabled` HTML attribute (set in JS) rather than a CSS class
+   so screen readers see the actual button state. */
+.col-btn-primary {
+    background: var(--ct-color-primary);
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--ct-color-primary);
+    color: #ffffff;
+    font-weight: 600;
+    padding: 5px 14px;
+}
+
+.col-btn-primary:not(:disabled):hover {
+    background: var(--ct-color-primary-hover);
+    border-color: var(--ct-color-primary-hover);
+}
+
+.col-btn-primary:disabled {
+    background: var(--ct-color-border-soft);
+    border-color: var(--ct-color-border-soft);
+    color: var(--ct-color-text-muted);
+    cursor: not-allowed;
+}

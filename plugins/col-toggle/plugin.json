@@ -1,0 +1,16 @@
+{
+    "name": "ColumnToggle",
+    "type": "plugin",
+    "source": [
+        "log.js",
+        "timing.js",
+        "sisense-api.js",
+        "widget-prefs.js",
+        "jaql-export.js",
+        "dt-width.js",
+        "col-toggle.js"
+    ],
+    "style": [
+        "col-toggle.css"
+    ]
+}
